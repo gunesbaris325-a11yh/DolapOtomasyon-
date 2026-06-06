@@ -1,0 +1,18 @@
+# Logs
+logs/
+*.log
+
+# State files
+.dolap_state.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE
+.vscode/
+.idea/
+
+# Temp
+*.tmp
