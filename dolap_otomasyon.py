@@ -683,15 +683,15 @@ class PhotoManager:
                 # Fotoğraf hemen sağında ise 2. slotun merkezi (405, 552) olmalı.
                 info("'Fotoğraf Ekle' butonu bulunamadı, 2. slot (405, 552) koordinatına tıklanıyor...")
                 self.device.click(405, 552)
-            time.sleep(2.0)
+            time.sleep(0.5)
             
             # Kamera ekranı açıldı mı tekrar kontrol et
             gallery_btn = self.device(resourceId="com.dolap.android:id/imageViewGallery")
             
         # 2. Galeri butonuna tıkla (kamera ekranında)
-        if gallery_btn.exists(timeout=5.0):
+        if gallery_btn.exists(timeout=2.0):
             gallery_btn.click()
-            time.sleep(0.5)
+            time.sleep(0.1)
         else:
             error("Kamera/Galeri ekranı açılamadı! 'Fotoğraf Ekle' butonuna basılamadı.")
             return False
@@ -732,7 +732,7 @@ class PhotoManager:
             y = 1352 + row * 270 + 135
             info(f"Fotoğraf {i} seçiliyor... Koordinat: ({x}, {y})")
             self.device.click(x, y)
-            time.sleep(0.15)
+            time.sleep(0.05)
             
         # 5. Devam butonuna tıkla (galeri ekranı)
         devam_btn = self.device(resourceId="com.dolap.android:id/textViewContinue", text="Devam")
@@ -740,7 +740,7 @@ class PhotoManager:
             devam_btn = self.device(text="Devam")
         if devam_btn.exists:
             devam_btn.click()
-            time.sleep(0.5)
+            time.sleep(0.1)
         else:
             warning("Galeri Devam butonu bulunamadı, devam ediliyor...")
             
@@ -750,7 +750,7 @@ class PhotoManager:
             cam_devam = self.device(text="Devam")
         if cam_devam.exists:
             cam_devam.click()
-            time.sleep(0.5)
+            time.sleep(0.1)
             
         # 7. Popupları kapat
         close_btn = self.device(description="Kapat")
@@ -823,29 +823,57 @@ class PhotoManager:
             
         # 4. "SON DOSYALAR" altındaki videoyu seç
         info("Galeriden video seçiliyor (Son Dosyalar)...")
-        time.sleep(1.5)
+        time.sleep(2.0)
         
         video_secildi = False
-        try:
-            son_dosyalar = self.device(text="SON DOSYALAR")
-            if not son_dosyalar.exists:
-                son_dosyalar = self.device(textContains="SON DOSYA")
-            if not son_dosyalar.exists:
-                son_dosyalar = self.device(text="Son dosyalar")
+        
+        # Farklı dosya seçiciler için olası element tanımları (özellikle Samsung ve standart Android için)
+        file_selectors = [
+            # Standart Android DocumentsUI / Dosyalar
+            self.device(resourceId="com.android.documentsui:id/dir_list").child(className="android.card.internal.CardView", instance=0),
+            self.device(resourceId="com.android.documentsui:id/dir_list").child(className="android.widget.LinearLayout", instance=0),
+            self.device(resourceId="com.android.documentsui:id/dir_list").child(className="android.view.ViewGroup", instance=0),
+            self.device(resourceId="com.android.documentsui:id/icon_thumb", instance=0),
+            # Samsung Dosyalarım / Galeri
+            self.device(resourceId="com.sec.android.app.myfiles:id/navigation_view_pager").child(className="android.widget.LinearLayout", instance=0),
+            # Genel grid/list elemanları
+            self.device(className="android.widget.GridView").child(className="android.widget.RelativeLayout", instance=0),
+            self.device(className="android.widget.GridView").child(className="android.widget.LinearLayout", instance=0),
+        ]
+        
+        for selector in file_selectors:
+            try:
+                if selector.exists(timeout=0.3):
+                    selector.click()
+                    video_secildi = True
+                    info("Dosya seçici elementi bulundu ve tıklandı.")
+                    break
+            except Exception:
+                pass
                 
-            if son_dosyalar.exists:
-                bounds = son_dosyalar.info.get("bounds", {})
-                bottom_y = bounds.get("bottom", 550)
-                click_y = bottom_y + 200
-                self.device.click(200, click_y)
-                video_secildi = True
-        except Exception as e:
-            warning(f"Son Dosyalar araması hatası: {e}")
+        if not video_secildi:
+            try:
+                son_dosyalar = self.device(text="SON DOSYALAR")
+                if not son_dosyalar.exists:
+                    son_dosyalar = self.device(textContains="SON DOSYA")
+                if not son_dosyalar.exists:
+                    son_dosyalar = self.device(text="Son dosyalar")
+                    
+                if son_dosyalar.exists:
+                    bounds = son_dosyalar.info.get("bounds", {})
+                    bottom_y = bounds.get("bottom", 550)
+                    click_y = bottom_y + 200
+                    self.device.click(200, click_y)
+                    video_secildi = True
+                    info("Son Dosyalar başlığına göre koordinat tıklandı.")
+            except Exception as e:
+                warning(f"Son Dosyalar araması hatası: {e}")
         
         if not video_secildi:
+            info("Varsayılan koordinata tıklanıyor (200, 750)...")
             self.device.click(200, 750)
         
-        time.sleep(1.5)
+        time.sleep(2.0)
         
         # 6. Video yüklenene kadar bekle (en fazla 3 dakika)
         info("Video yükleniyor, bekleniyor...")
@@ -861,6 +889,17 @@ class PhotoManager:
                 devam_btn = self.device(text="Tamam")
                 
             if devam_btn.exists:
+                # Eğer buton hala "Geç" veya "Atla" diyorsa video yüklenmesi bitmemiştir
+                try:
+                    btn_text = devam_btn.get_text()
+                    if btn_text and any(x in btn_text.lower() for x in ["geç", "atla", "skip"]):
+                        # "Geç" butonunu tıklama, beklemeye devam et
+                        time.sleep(2)
+                        waited += 2
+                        continue
+                except Exception:
+                    pass
+                
                 upload_done = True
                 info(f"Video yüklendi! ({waited} saniye beklendi)")
                 break
@@ -872,7 +911,15 @@ class PhotoManager:
         devam_btn = self.device(resourceId="com.dolap.android:id/textViewContinue")
         if not devam_btn.exists:
             devam_btn = self.device(text="Devam")
+            
         if devam_btn.exists:
+            try:
+                btn_text = devam_btn.get_text()
+                if btn_text and any(x in btn_text.lower() for x in ["geç", "atla", "skip"]):
+                    warning("Video yüklenemedi veya işlem iptal edildi (Buton 'Geç' durumunda kaldı).")
+                    return False
+            except Exception:
+                pass
             devam_btn.click()
             time.sleep(1.5)
         
@@ -1090,6 +1137,10 @@ class DolapAutomation:
         video_path = json_data.get("video_path", "")
         photo_count = json_data.get("photo_count", len(photo_paths) if photo_paths else 5)
         has_video = json_data.get("has_video", bool(video_path))
+        
+        # Bedensiz ürün desteği
+        sizeless = json_data.get("sizeless", False)
+        quantity = json_data.get("quantity", 1)
 
         product_info = {
             "title": _clean_text(json_data.get("title", "")),
@@ -1106,6 +1157,8 @@ class DolapAutomation:
             "material": _clean_text(json_data.get("material", defaults["material"])),
             "cargo_size": _clean_text(json_data.get("cargo_size", defaults["cargo_size"])),
             "sizes": json_data.get("sizes", []),
+            "sizeless": sizeless,
+            "quantity": quantity,
             "photo_count": photo_count,
             "has_video": has_video,
             "photo_paths": photo_paths,
@@ -1120,7 +1173,11 @@ class DolapAutomation:
         divider()
         print(f"\n  {Fore.CYAN}{Style.BRIGHT}📋 ÜRÜN BİLGİ ÖZETİ{Style.RESET_ALL}\n")
         print(f"    {Fore.WHITE}Başlık:          {Fore.GREEN}{pi['title']}")
-        print(f"    {Fore.WHITE}Bedenler:        {Fore.GREEN}{', '.join(map(str, pi.get('sizes', [])))}")
+        if pi.get('sizeless'):
+            print(f"    {Fore.WHITE}Mod:             {Fore.YELLOW}Bedensiz (Çanta/Aksesuar)")
+            print(f"    {Fore.WHITE}Adet:            {Fore.GREEN}{pi.get('quantity', 1)}")
+        else:
+            print(f"    {Fore.WHITE}Bedenler:        {Fore.GREEN}{', '.join(map(str, pi.get('sizes', [])))}")
         print(f"    {Fore.WHITE}Fotoğraf Sayısı: {Fore.GREEN}{pi.get('photo_count', 5)}")
         print(f"    {Fore.WHITE}Video:           {Fore.GREEN}{'Var' if pi.get('has_video') else 'Yok'}")
         print(f"{Style.RESET_ALL}\n")
@@ -1263,9 +1320,20 @@ class DolapAutomation:
             time.sleep(retry.get("delay_between", 2))
         return False
 
+    def _get_turkish_flexible_pattern(self, text: str) -> str:
+        safe_text = re.escape(text)
+        safe_text = safe_text.replace("i", "[iİıI]").replace("İ", "[iİıI]").replace("ı", "[iİıI]").replace("I", "[iİıI]")
+        safe_text = safe_text.replace("c", "[cÇCç]").replace("C", "[cÇCç]").replace("ç", "[cÇCç]").replace("Ç", "[cÇCç]")
+        safe_text = safe_text.replace("s", "[sŞSş]").replace("S", "[sŞSş]").replace("ş", "[sŞSş]").replace("Ş", "[sŞSş]")
+        safe_text = safe_text.replace("g", "[gĞGğ]").replace("G", "[gĞGğ]").replace("ğ", "[gĞGğ]").replace("Ğ", "[gĞGğ]")
+        safe_text = safe_text.replace("u", "[uÜUü]").replace("U", "[uÜUü]").replace("ü", "[uÜUü]").replace("Ü", "[uÜUü]")
+        safe_text = safe_text.replace("o", "[oÖOö]").replace("O", "[oÖOö]").replace("ö", "[oÖOö]").replace("Ö", "[oÖOö]")
+        return safe_text
+
     def _select_category_item(self, text: str, label: str) -> bool:
-        pattern_exact = f"(?iu)^{re.escape(text)}$"
-        pattern_contains = f"(?iu).*{re.escape(text)}.*"
+        safe_text = self._get_turkish_flexible_pattern(text)
+        pattern_exact = f"(?iu)^{safe_text}$"
+        pattern_contains = f"(?iu).*{safe_text}.*"
         
         el = self.device(resourceId="com.dolap.android:id/titleTextView", textMatches=pattern_exact)
         if not el.exists:
@@ -1314,7 +1382,8 @@ class DolapAutomation:
                 break
         return condition_func()
 
-    def fill_category_and_details(self, size: int) -> bool:
+    def fill_category_and_details(self, size=None) -> bool:
+        """Kategori ve özellik seçimi. size=None ise beden adımı atlanır (bedensiz ürün)."""
         step("Kategori ve Özellik Seçimi sihirbazı başlatılıyor...")
         pi = self.product_info
         for _ in range(2):
@@ -1333,12 +1402,13 @@ class DolapAutomation:
             if not self._select_category_item(pi["sub_subcategory"], "Alt-Alt Kategori"):
                 return False
         gender_text = pi["gender"]
-        pattern_contains = f"(?iu).*{re.escape(gender_text)}.*"
+        safe_gender = self._get_turkish_flexible_pattern(gender_text)
+        pattern_contains = f"(?iu).*{safe_gender}.*"
         def check_gender():
             return self.device(textMatches=pattern_contains).exists or self.device(textMatches="(?iu)^unisex$").exists
         self._skip_extra_screens_until(check_gender, max_attempts=2)
         
-        gender_el = self.device(resourceId="com.dolap.android:id/attributeOptionNameTextView", text=gender_text)
+        gender_el = self.device(resourceId="com.dolap.android:id/attributeOptionNameTextView", textMatches=f"(?iu)^{safe_gender}$")
         if not gender_el.exists:
             gender_el = self.device(textMatches=pattern_contains)
         if gender_el.exists:
@@ -1363,40 +1433,75 @@ class DolapAutomation:
         search_box = self.device(resourceId="com.dolap.android:id/editTextSearch")
         if search_box.exists:
             search_box.click()
-            time.sleep(0.2)
+            time.sleep(0.05)
             search_box.set_text(brand_text)
-            brand_el = self.device(resourceId="com.dolap.android:id/textViewTitle", text=brand_text)
-            if brand_el.wait(timeout=5.0):
-                brand_el.click()
+            time.sleep(0.3)
+            
+            # Tırnak/Apostrof işaretlerini (.) ile değiştirerek esnek eşleşme sağlayalım (Örn: VICTORIA'S vs VICTORIA’S)
+            safe_brand_temp = brand_text.replace("'", ".").replace("’", ".").replace("‘", ".")
+            safe_brand = self._get_turkish_flexible_pattern(safe_brand_temp)
+            
+            pattern_exact = f"(?iu)^{safe_brand}$"
+            brand_el_exact = self.device(resourceId="com.dolap.android:id/textViewTitle", textMatches=pattern_exact)
+            
+            pattern_contains = f"(?iu).*{safe_brand}.*"
+            brand_el_contains = self.device(resourceId="com.dolap.android:id/textViewTitle", textMatches=pattern_contains)
+            
+            if brand_el_exact.exists(timeout=1.5):
+                brand_el_exact.click()
+            elif brand_el_contains.exists(timeout=1.0):
+                brand_el_contains.click()
             else:
-                fallback_brand = self.device(resourceId="com.dolap.android:id/textViewTitle")
-                if fallback_brand.wait(timeout=2.0):
-                    fallback_brand.click()
-                else:
+                found = False
+                for el in self.device(resourceId="com.dolap.android:id/textViewTitle"):
+                    try:
+                        text_val = el.get_text()
+                        if text_val and text_val.lower() != "marka":
+                            el.click()
+                            found = True
+                            break
+                    except Exception:
+                        pass
+                if not found:
                     return False
-        time.sleep(0.2)
-        size_str = str(size)
-        def check_size():
-            return self.device(resourceId="com.dolap.android:id/titleTextView").exists or self.device(text=size_str).exists
-        self._skip_extra_screens_until(check_size)
-        size_found = False
-        for _ in range(4):
-            size_el = self.device(resourceId="com.dolap.android:id/titleTextView", text=size_str)
-            if size_el.exists:
-                size_el.click()
-                size_found = True
-                break
-            self.device.swipe(500, 1600, 500, 600, steps=30)
+        time.sleep(0.05)
+        
+        # Beden seçimi (sadece bedenli ürünlerde)
+        if size is not None:
+            size_str = str(size)
+            def check_size():
+                return self.device(resourceId="com.dolap.android:id/titleTextView").exists or self.device(text=size_str).exists
+            self._skip_extra_screens_until(check_size)
+            size_found = False
+            for _ in range(4):
+                size_el = self.device(resourceId="com.dolap.android:id/titleTextView", text=size_str)
+                if size_el.exists:
+                    size_el.click()
+                    size_found = True
+                    break
+                self.device.swipe(500, 1600, 500, 600, steps=30)
+                time.sleep(0.2)
+            if not size_found:
+                return False
             time.sleep(0.2)
-        if not size_found:
-            return False
-        time.sleep(0.2)
+        else:
+            # Bedensiz ürün: beden seçim ekranı gelmezse devam et,
+            # gelirse "Devam" ile atla veya ilk seçeneği seç
+            info("Bedensiz ürün - beden adımı atlanıyor...")
+            time.sleep(0.3)
+            # Eğer beden ekranı çıktıysa Devam/İlerle ile geç
+            devam_skip = self.device(textMatches="(?iu)^(devam|ilerle)$")
+            if devam_skip.exists(timeout=1.0):
+                devam_skip.click()
+                time.sleep(0.2)
+
         color_text = pi["color"]
-        pattern_contains = f"(?iu).*{re.escape(color_text)}.*"
+        safe_color = self._get_turkish_flexible_pattern(color_text)
+        pattern_contains = f"(?iu).*{safe_color}.*"
         def check_color():
             return self.device(resourceId="com.dolap.android:id/colorNameTextView").exists or self.device(textMatches=pattern_contains).exists
         self._skip_extra_screens_until(check_color)
-        color_el = self.device(resourceId="com.dolap.android:id/colorNameTextView", text=color_text)
+        color_el = self.device(resourceId="com.dolap.android:id/colorNameTextView", textMatches=f"(?iu)^{safe_color}$")
         if not color_el.exists:
             color_el = self.device(textMatches=pattern_contains)
         if color_el.exists:
@@ -1416,8 +1521,13 @@ class DolapAutomation:
             cargo_el = self.device(textMatches=f"(?iu)^{re.escape(ct)}.*")
             if cargo_el.exists:
                 cargo_el.click()
+                # Orta veya Büyük paket seçildiğinde bilgilendirme toast mesajı çıkıp 
+                # sonraki butonlara basmayı engelleyebiliyor, biraz daha fazla bekle.
+                if cargo_text in ["Orta", "Büyük"]:
+                    time.sleep(2.5)
+                else:
+                    time.sleep(0.5)
                 break
-        time.sleep(0.3)
 
         # Kargo seçimi sonrası "İlerle" veya "Devam" butonuna bas
         devam_el = self.device(text="İlerle")
@@ -1451,13 +1561,40 @@ class DolapAutomation:
 
     def fill_condition(self) -> bool:
         pi = self.product_info
-        cond_info = {"Yeni": "Yeni", "Az Kullanılmış": "Az Kullanılmış", "Kullanılmış": "Kullanılmış"}
-        cond_el = self.device(text=pi.get("condition", "Yeni"))
-        if cond_el.exists: cond_el.click()
         
+        # Kullanım Durumu
+        condition = pi.get("condition", "Yeni")
+        safe_condition = self._get_turkish_flexible_pattern(condition)
+        cond_el = self.device(textMatches=f"(?iu)^{safe_condition}$")
+        if not cond_el.exists:
+            cond_el = self.device(textMatches=f"(?iu).*{safe_condition}.*")
+        
+        if not cond_el.exists:
+            self.device.swipe(500, 1600, 500, 1000, steps=20)
+            time.sleep(0.2)
+            cond_el = self.device(textMatches=f"(?iu)^{safe_condition}$")
+            if not cond_el.exists:
+                cond_el = self.device(textMatches=f"(?iu).*{safe_condition}.*")
+                
+        if cond_el.exists: 
+            cond_el.click()
+            time.sleep(0.2)
+        else:
+            warning(f"Kullanım durumu ({condition}) ekranda bulunamadı!")
+        
+        # Defo Durumu
         defect = pi.get("defect", "Yok")
-        defect_el = self.device(text=defect)
-        if defect_el.exists: defect_el.click()
+        safe_defect = self._get_turkish_flexible_pattern(defect)
+        defect_el = self.device(textMatches=f"(?iu)^{safe_defect}$")
+        if not defect_el.exists:
+            defect_el = self.device(textMatches=f"(?iu).*{safe_defect}.*")
+            
+        if defect_el.exists: 
+            defect_el.click()
+            time.sleep(0.2)
+        else:
+            warning(f"Defo durumu ({defect}) ekranda bulunamadı!")
+            
         return True
 
     def fill_price(self, price: str) -> bool:
@@ -1474,20 +1611,28 @@ class DolapAutomation:
     def publish_listing(self) -> bool:
         for _ in range(3):
             self.device.swipe(500, 1600, 500, 600, steps=30)
-            time.sleep(0.2)
+            time.sleep(0.1)
         publish_btn = self.device(resourceId="com.dolap.android:id/sendToApprovalButton")
         if not publish_btn.exists: publish_btn = self.device(text="Onaya Gönder")
         if publish_btn.exists:
             publish_btn.click()
-            time.sleep(5)
+            
+            # İlanın yüklenmesi ve başarılı ekranının gelmesi internet hızına göre değişebilir.
+            # timeout=10.0 vererek buton ekrana gelir gelmez (beklemeden) tıklanmasını sağlıyoruz.
             yeni_urun_btn = self.device(textContains="Yeni Ürün Ekle")
-            if yeni_urun_btn.exists: yeni_urun_btn.click()
+            if yeni_urun_btn.exists(timeout=10.0): 
+                yeni_urun_btn.click()
+                time.sleep(0.3)
             return True
         return False
 
-    def create_single_listing(self, title, description, price, size, photo_count: int, is_first=True, has_video=False):
+    def create_single_listing(self, title, description, price, size=None, photo_count: int = 5, is_first=True, has_video=False, listing_label=""):
         divider()
-        print(f"\n  {Fore.CYAN}{Style.BRIGHT}📦 İlan: {title} - {size} Numara{Style.RESET_ALL}\n")
+        if size is not None:
+            print(f"\n  {Fore.CYAN}{Style.BRIGHT}📦 İlan: {title} - {size} Numara{Style.RESET_ALL}\n")
+        else:
+            label = f" ({listing_label})" if listing_label else ""
+            print(f"\n  {Fore.CYAN}{Style.BRIGHT}📦 İlan: {title}{label}{Style.RESET_ALL}\n")
 
         if is_first:
             self.launch_dolap()
@@ -1574,193 +1719,360 @@ class DolapAutomation:
         # Temel alanları çıkar
         title = product_info["title"]
         description = product_info["description"]
-        price = product_info["price"]
+        price_str = product_info["price"]
+        
+        # Çoklu fiyat desteği (örn: "500 - 600" veya "500; 600" veya "500, 600")
+        if ";" in price_str:
+            prices = [p.strip() for p in price_str.split(";") if p.strip()]
+        elif "-" in price_str:
+            prices = [p.strip() for p in price_str.split("-") if p.strip()]
+        elif "|" in price_str:
+            prices = [p.strip() for p in price_str.split("|") if p.strip()]
+        elif "/" in price_str:
+            prices = [p.strip() for p in price_str.split("/") if p.strip()]
+        elif ", " in price_str:
+            prices = [p.strip() for p in price_str.split(", ") if p.strip()]
+        else:
+            prices = [price_str.strip()]
+        
+        if not prices:
+            prices = [price_str.strip()]
         sizes_input = product_info.get("sizes", [])
         photo_count = product_info.get("photo_count", 5)
         has_video = product_info.get("has_video", False)
+        sizeless = product_info.get("sizeless", False)
+        quantity = product_info.get("quantity", 1)
+
+        if sizeless:
+            expanded_prices = []
+            for _ in range(quantity):
+                for p in prices:
+                    expanded_prices.append(p)
+            prices = expanded_prices
+            quantity = len(prices)
 
         # Doğrulama
-        if not title or not description or not price or not sizes_input:
-            error("Eksik alanlar var! Başlık, açıklama, fiyat ve numaralar zorunludur.")
+        if not title or not description or not price_str:
+            error("Eksik alanlar var! Başlık, açıklama ve fiyat zorunludur.")
             sys.exit(1)
 
-        # Numara listesi oluştur
-        sizes = []
-        for s in sizes_input:
-            try:
-                val = float(s)
-                sizes.append(int(val) if val.is_integer() else val)
-            except ValueError:
-                pass
-
-        if not sizes:
-            error("Numara listesi boş veya geçersiz!")
-            sys.exit(1)
-
-        # Benzersiz yap ve sırala
-        sizes = sorted(list(set(sizes)))
-
-        # ─── Kaldığı Yerden Devam (Resume) ───
-        # Eğer ilan.json üzerinden (Arayüzden) gelmişse, kullanıcının seçtiği numaraları es geçme.
-        # Sadece terminalden manuel başlatılmışsa resume (kaldığı yerden devam) sor.
-        if not json_data:
-            saved_state = self.load_state()
-            if saved_state and saved_state.get("title") == title:
-                completed_before = saved_state.get("completed", [])
-                if completed_before:
-                    if auto_mode:
-                        resume = "e"
-                    else:
-                        resume = input(
-                            f"\n  {Fore.YELLOW}Önceki oturumda {len(completed_before)} ilan tamamlanmış. "
-                            f"Kaldığı yerden devam edilsin mi? (E/h): {Style.RESET_ALL}"
-                        ).strip().lower()
-                    if resume not in ("h", "hayır", "n", "no"):
-                        self.results["success"] = completed_before
-                        sizes = [s for s in sizes if s not in completed_before]
-                        success(f"{len(completed_before)} ilan atlandı (zaten tamamlanmış)")
-                        info(f"Kalan: {len(sizes)} ilan")
-
-        # ─── Onay ───
-        print(f"\n  {Fore.YELLOW}Toplam {len(sizes)} ilan oluşturulacak: {', '.join(map(str, sizes))}{Style.RESET_ALL}")
-        if auto_mode:
-            confirm = "e"
-        else:
-            confirm = input(f"\n  {Fore.WHITE}Devam etmek istiyor musunuz? (E/h): {Style.RESET_ALL}").strip().lower()
+        if sizeless:
+            # ===== BEDENSİZ ÜRÜN MODU (Çanta, Aksesuar vb.) =====
+            info(f"Bedensiz ürün modu - {quantity} adet ilan oluşturulacak")
             
-        if confirm in ("h", "hayır", "n", "no"):
-            info("İşlem iptal edildi.")
-            sys.exit(0)
+            divider()
+            print(f"\n  {Fore.YELLOW}Toplam {quantity} ilan oluşturulacak (bedensiz){Style.RESET_ALL}")
+            if auto_mode:
+                confirm = "e"
+            else:
+                confirm = input(f"\n  {Fore.WHITE}Devam etmek istiyor musunuz? (E/h): {Style.RESET_ALL}").strip().lower()
+                
+            if confirm in ("h", "hayır", "n", "no"):
+                info("İşlem iptal edildi.")
+                sys.exit(0)
 
-        # İlk tüm numara listesini kaydet (resume için)
-        all_sizes = list(self.results["success"]) + sizes
+            # Medyayı Telefona Kopyala
+            photo_paths_pc = product_info.get("photo_paths", [])
+            video_path_pc = product_info.get("video_path", "")
+            remote_dir = self.config.get("phone_photo_dir", "/sdcard/DCIM/DolapOtomasyon")
 
-        # ─── Medyayı Telefona Kopyala ───
-        photo_paths_pc = product_info.get("photo_paths", [])
-        video_path_pc = product_info.get("video_path", "")
-        remote_dir = self.config.get("phone_photo_dir", "/sdcard/DCIM/DolapOtomasyon")
+            if photo_paths_pc or video_path_pc:
+                step("Medya dosyaları telefona kopyalanıyor...")
+                self.adb.create_remote_dir(remote_dir)
 
-        if photo_paths_pc or video_path_pc:
-            step("Medya dosyaları telefona kopyalanıyor...")
-            self.adb.create_remote_dir(remote_dir)
-
-            for i, local_path in enumerate(photo_paths_pc):
-                local_path = try_fix_encoding_glitch(local_path)
-                if not os.path.exists(local_path):
-                    warning(f"Fotoğraf bulunamadı, atlanıyor: {local_path}")
-                    continue
-                remote_path = f"{remote_dir}/photo_{i+1}.jpg"
-                if self.adb.push_file(local_path, remote_path):
-                    self.adb.refresh_media(remote_path)
-                    info(f"Fotoğraf {i+1}/{len(photo_paths_pc)} kopyalandı")
-                else:
-                    warning(f"Fotoğraf kopyalanamadı: {local_path}")
-
-            if video_path_pc:
-                video_path_pc = try_fix_encoding_glitch(video_path_pc)
-                if os.path.exists(video_path_pc):
-                    ext = os.path.splitext(video_path_pc)[1] or ".mp4"
-                    remote_video = f"{remote_dir}/video{ext}"
-                    if self.adb.push_file(video_path_pc, remote_video):
-                        self.adb.refresh_media(remote_video)
-                        success("Video telefona kopyalandı")
+                for i, local_path in enumerate(photo_paths_pc):
+                    local_path = try_fix_encoding_glitch(local_path)
+                    if not os.path.exists(local_path):
+                        warning(f"Fotoğraf bulunamadı, atlanıyor: {local_path}")
+                        continue
+                    remote_path = f"{remote_dir}/photo_{i+1}.jpg"
+                    if self.adb.push_file(local_path, remote_path):
+                        self.adb.refresh_media(remote_path)
+                        info(f"Fotoğraf {i+1}/{len(photo_paths_pc)} kopyalandı")
                     else:
-                        warning("Video kopyalanamadı")
+                        warning(f"Fotoğraf kopyalanamadı: {local_path}")
+
+                if video_path_pc:
+                    video_path_pc = try_fix_encoding_glitch(video_path_pc)
+                    if os.path.exists(video_path_pc):
+                        ext = os.path.splitext(video_path_pc)[1] or ".mp4"
+                        remote_video = f"{remote_dir}/video{ext}"
+                        if self.adb.push_file(video_path_pc, remote_video):
+                            self.adb.refresh_media(remote_video)
+                            success("Video telefona kopyalandı")
+                        else:
+                            warning("Video kopyalanamadı")
+                    else:
+                        warning(f"Video dosyası bulunamadı: {video_path_pc}")
+
+                time.sleep(2)
+                success("Medya dosyaları telefona aktarıldı")
+
+            divider()
+            print(f"\n  {Fore.CYAN}{Style.BRIGHT}🚀 İlan Oluşturma Başlıyor (Bedensiz){Style.RESET_ALL}\n")
+
+            progress = tqdm(
+                total=quantity,
+                desc=f"  {Fore.GREEN}İlanlar",
+                bar_format="  {l_bar}{bar:30}{r_bar}",
+                ncols=70,
+                colour="green",
+            )
+
+            needs_full_start = True
+            max_retries = 3
+            
+            for i in range(quantity):
+                current_price = prices[i] if i < len(prices) else prices[-1]
+                listing_label = f"Adet {i+1}/{quantity}"
+                progress.set_postfix_str(listing_label)
+                retry_count = 0
+                
+                while retry_count < max_retries:
+                    try:
+                        result = self.create_single_listing(
+                            title=title,
+                            description=description,
+                            price=current_price,
+                            size=None,  # Bedensiz
+                            photo_count=photo_count,
+                            is_first=needs_full_start,
+                            has_video=has_video,
+                            listing_label=listing_label
+                        )
+
+                        if result:
+                            self.results["success"].append(f"ilan_{i+1}")
+                            success(f"✓ İlan {i+1}/{quantity} yayınlandı")
+                            needs_full_start = False
+                            progress.update(1)
+                            break
+                        else:
+                            retry_count += 1
+                            if retry_count < max_retries:
+                                warning(f"✗ İlan {i+1} yayınlanamadı - tekrar deneniyor ({retry_count}/{max_retries})")
+                                needs_full_start = True
+                            else:
+                                self.results["failed"].append(f"ilan_{i+1}")
+                                error(f"✗ İlan {i+1} {max_retries} denemeye rağmen yayınlanamadı")
+                                needs_full_start = True
+                                progress.update(1)
+
+                    except KeyboardInterrupt:
+                        warning("\nKullanıcı tarafından durduruldu!")
+                        self.results["skipped"].extend([f"ilan_{j+1}" for j in range(i, quantity)])
+                        break
+
+                    except Exception as e:
+                        error(f"✗ İlan {i+1} - beklenmeyen hata: {e}")
+                        logger.exception(f"İlan {i+1} - beklenmeyen hata")
+                        retry_count += 1
+                        if retry_count < max_retries:
+                            needs_full_start = True
+                        else:
+                            self.results["failed"].append(f"ilan_{i+1}")
+                            needs_full_start = True
+                            progress.update(1)
                 else:
-                    warning(f"Video dosyası bulunamadı: {video_path_pc}")
+                    continue
+                # KeyboardInterrupt olduğunda dış döngüden de çık
+                if self.results["skipped"]:
+                    break
 
-            # Galeri güncellemesi için kısa bekleme
-            time.sleep(2)
-            success("Medya dosyaları telefona aktarıldı")
+            # Özet
+            total_count = len(self.results["success"]) + len(self.results["failed"]) + len(self.results["skipped"])
+            self._print_summary(total_count)
 
-        divider()
+        else:
+            # ===== BEDENLİ ÜRÜN MODU (Ayakkabı) =====
+            if not sizes_input:
+                error("Numara listesi boş! Bedenli ürün için en az bir numara gereklidir.")
+                sys.exit(1)
 
-        # ─── İlan Oluşturma Döngüsü ───
-        divider()
-        print(f"\n  {Fore.CYAN}{Style.BRIGHT}🚀 İlan Oluşturma Başlıyor{Style.RESET_ALL}\n")
+            # Numara listesi oluştur
+            sizes = []
+            for s in sizes_input:
+                try:
+                    val = float(s)
+                    sizes.append(int(val) if val.is_integer() else val)
+                except ValueError:
+                    pass
 
-        progress = tqdm(
-            total=len(sizes),
-            desc=f"  {Fore.GREEN}İlanlar",
-            bar_format="  {l_bar}{bar:30}{r_bar}",
-            ncols=70,
-            colour="green",
-        )
+            if not sizes:
+                error("Numara listesi boş veya geçersiz!")
+                sys.exit(1)
 
-        needs_full_start = True
-        idx = 0
-        max_retries = 3
-        retry_counts = {s: 0 for s in sizes}
-        
-        while idx < len(sizes):
-            size = sizes[idx]
-            progress.set_postfix_str(f"Numara: {size}")
+            # Benzersiz yap ve sırala
+            sizes = sorted(list(set(sizes)))
 
-            try:
-                result = self.create_single_listing(
-                    title=title,
-                    description=description,
-                    price=price,
-                    size=size,
-                    photo_count=photo_count,
-                    is_first=needs_full_start,
-                    has_video=has_video
-                )
+            # Her beden için fiyat sayısı kadar (Kartezyen çarpım) liste oluştur
+            expanded_sizes = []
+            expanded_prices = []
+            for s in sizes:
+                for p in prices:
+                    expanded_sizes.append(s)
+                    expanded_prices.append(p)
+            sizes = expanded_sizes
+            prices = expanded_prices
 
-                if result:
-                    self.results["success"].append(size)
-                    success(f"✓ {size} numarası yayınlandı")
-                    needs_full_start = False # Başarılı olduysa direkt devam et
-                    idx += 1
-                    progress.update(1)
-                else:
+            # Kaldığı Yerden Devam (Resume)
+            if not json_data:
+                saved_state = self.load_state()
+                if saved_state and saved_state.get("title") == title:
+                    completed_before = saved_state.get("completed", [])
+                    if completed_before:
+                        if auto_mode:
+                            resume = "e"
+                        else:
+                            resume = input(
+                                f"\n  {Fore.YELLOW}Önceki oturumda {len(completed_before)} ilan tamamlanmış. "
+                                f"Kaldığı yerden devam edilsin mi? (E/h): {Style.RESET_ALL}"
+                            ).strip().lower()
+                        if resume not in ("h", "hayır", "n", "no"):
+                            self.results["success"] = completed_before
+                            sizes = [s for s in sizes if s not in completed_before]
+                            success(f"{len(completed_before)} ilan atlandı (zaten tamamlanmış)")
+                            info(f"Kalan: {len(sizes)} ilan")
+
+            # Onay
+            print(f"\n  {Fore.YELLOW}Toplam {len(sizes)} ilan oluşturulacak: {', '.join(map(str, sizes))}{Style.RESET_ALL}")
+            if auto_mode:
+                confirm = "e"
+            else:
+                confirm = input(f"\n  {Fore.WHITE}Devam etmek istiyor musunuz? (E/h): {Style.RESET_ALL}").strip().lower()
+                
+            if confirm in ("h", "hayır", "n", "no"):
+                info("İşlem iptal edildi.")
+                sys.exit(0)
+
+            # İlk tüm numara listesini kaydet (resume için)
+            all_sizes = list(self.results["success"]) + sizes
+
+            # Medyayı Telefona Kopyala
+            photo_paths_pc = product_info.get("photo_paths", [])
+            video_path_pc = product_info.get("video_path", "")
+            remote_dir = self.config.get("phone_photo_dir", "/sdcard/DCIM/DolapOtomasyon")
+
+            if photo_paths_pc or video_path_pc:
+                step("Medya dosyaları telefona kopyalanıyor...")
+                self.adb.create_remote_dir(remote_dir)
+
+                for i, local_path in enumerate(photo_paths_pc):
+                    local_path = try_fix_encoding_glitch(local_path)
+                    if not os.path.exists(local_path):
+                        warning(f"Fotoğraf bulunamadı, atlanıyor: {local_path}")
+                        continue
+                    remote_path = f"{remote_dir}/photo_{i+1}.jpg"
+                    if self.adb.push_file(local_path, remote_path):
+                        self.adb.refresh_media(remote_path)
+                        info(f"Fotoğraf {i+1}/{len(photo_paths_pc)} kopyalandı")
+                    else:
+                        warning(f"Fotoğraf kopyalanamadı: {local_path}")
+
+                if video_path_pc:
+                    video_path_pc = try_fix_encoding_glitch(video_path_pc)
+                    if os.path.exists(video_path_pc):
+                        ext = os.path.splitext(video_path_pc)[1] or ".mp4"
+                        remote_video = f"{remote_dir}/video{ext}"
+                        if self.adb.push_file(video_path_pc, remote_video):
+                            self.adb.refresh_media(remote_video)
+                            success("Video telefona kopyalandı")
+                        else:
+                            warning("Video kopyalanamadı")
+                    else:
+                        warning(f"Video dosyası bulunamadı: {video_path_pc}")
+
+                time.sleep(2)
+                success("Medya dosyaları telefona aktarıldı")
+
+            divider()
+
+            # İlan Oluşturma Döngüsü
+            divider()
+            print(f"\n  {Fore.CYAN}{Style.BRIGHT}🚀 İlan Oluşturma Başlıyor{Style.RESET_ALL}\n")
+
+            progress = tqdm(
+                total=len(sizes),
+                desc=f"  {Fore.GREEN}İlanlar",
+                bar_format="  {l_bar}{bar:30}{r_bar}",
+                ncols=70,
+                colour="green",
+            )
+
+            needs_full_start = True
+            idx = 0
+            max_retries = 3
+            retry_counts = {s: 0 for s in sizes}
+            
+            while idx < len(sizes):
+                size = sizes[idx]
+                current_price = prices[idx] if idx < len(prices) else prices[-1]
+                progress.set_postfix_str(f"Numara: {size}")
+
+                try:
+                    result = self.create_single_listing(
+                        title=title,
+                        description=description,
+                        price=current_price,
+                        size=size,
+                        photo_count=photo_count,
+                        is_first=needs_full_start,
+                        has_video=has_video
+                    )
+
+                    if result:
+                        self.results["success"].append(size)
+                        success(f"✓ {size} numarası yayınlandı")
+                        needs_full_start = False
+                        idx += 1
+                        progress.update(1)
+                    else:
+                        retry_counts[size] += 1
+                        if retry_counts[size] < max_retries:
+                            warning(f"✗ {size} numarası yayınlanamadı - tekrar deneniyor ({retry_counts[size]}/{max_retries})")
+                            needs_full_start = True
+                        else:
+                            self.results["failed"].append(size)
+                            error(f"✗ {size} numarası {max_retries} denemeye rağmen yayınlanamadı - atlanıyor")
+                            needs_full_start = True
+                            idx += 1
+                            progress.update(1)
+
+                except KeyboardInterrupt:
+                    warning("\nKullanıcı tarafından durduruldu!")
+                    self.results["skipped"].extend(
+                        [s for s in sizes if s not in self.results["success"] and s not in self.results["failed"]]
+                    )
+                    self.save_state(all_sizes, title, description, price_str, photo_count)
+                    info("Durum kaydedildi. Scripti tekrar çalıştırarak kaldığınız yerden devam edebilirsiniz.")
+                    break
+
+                except Exception as e:
+                    error(f"✗ {size} numarası - beklenmeyen hata: {e}")
+                    logger.exception(f"Numara {size} - beklenmeyen hata")
                     retry_counts[size] += 1
                     if retry_counts[size] < max_retries:
-                        warning(f"✗ {size} numarası yayınlanamadı - tekrar deneniyor ({retry_counts[size]}/{max_retries})")
-                        needs_full_start = True # Hata aldıysak uygulamayı baştan açsın
+                        warning(f"Beklenmeyen hata - tekrar deneniyor ({retry_counts[size]}/{max_retries})")
+                        needs_full_start = True
                     else:
                         self.results["failed"].append(size)
-                        error(f"✗ {size} numarası {max_retries} denemeye rağmen yayınlanamadı - atlanıyor")
+                        error(f"✗ {size} numarası atlanıyor (Çok fazla hata)")
                         needs_full_start = True
                         idx += 1
                         progress.update(1)
 
-            except KeyboardInterrupt:
-                warning("\nKullanıcı tarafından durduruldu!")
-                self.results["skipped"].extend(
-                    [s for s in sizes if s not in self.results["success"] and s not in self.results["failed"]]
-                )
-                # Durumu kaydet (resume için)
-                self.save_state(all_sizes, title, description, price, photo_count)
-                info("Durum kaydedildi. Scripti tekrar çalıştırarak kaldığınız yerden devam edebilirsiniz.")
-                break
+                # Her iterasyonda durumu kaydet
+                self.save_state(all_sizes, title, description, price_str, photo_count)
 
-            except Exception as e:
-                error(f"✗ {size} numarası - beklenmeyen hata: {e}")
-                logger.exception(f"Numara {size} - beklenmeyen hata")
-                retry_counts[size] += 1
-                if retry_counts[size] < max_retries:
-                    warning(f"Beklenmeyen hata - tekrar deneniyor ({retry_counts[size]}/{max_retries})")
-                    needs_full_start = True
-                else:
-                    self.results["failed"].append(size)
-                    error(f"✗ {size} numarası atlanıyor (Çok fazla hata)")
-                    needs_full_start = True
-                    idx += 1
-                    progress.update(1)
+            # Özet Rapor
+            total_count = len(self.results["success"]) + len(self.results["failed"]) + len(self.results["skipped"])
+            self._print_summary(total_count)
 
-            # Her iterasyonda durumu kaydet
-            self.save_state(all_sizes, title, description, price, photo_count)
+            # Tüm ilanlar başarılıysa state dosyasını temizle
+            if not self.results["failed"] and not self.results["skipped"]:
+                self.clear_state()
 
-        # ─── Özet Rapor ───
-        total_count = len(self.results["success"]) + len(self.results["failed"]) + len(self.results["skipped"])
-        self._print_summary(total_count)
-
-        # Tüm ilanlar başarılıysa state dosyasını temizle
-        if not self.results["failed"] and not self.results["skipped"]:
-            self.clear_state()
-
-        # ─── Temizlik ───
+        # Temizlik
         if auto_mode:
             cleanup = "e"
         else:

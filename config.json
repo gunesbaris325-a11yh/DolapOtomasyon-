@@ -1,51 +1,85 @@
 {
     "dolap_package": "com.dolap.android",
     "dolap_activity": ".splash.ui.SplashActivity",
-
     "adb_path": "adb",
     "phone_photo_dir": "/sdcard/DCIM/DolapOtomasyon",
-
     "timeouts": {
-        "app_launch": 5.0,
-        "page_load": 1.5,
-        "element_wait": 5,
-        "after_click": 0.8,
-        "after_type": 0.5,
-        "after_photo_select": 1.0,
-        "after_publish": 3,
-        "between_listings": 2
+        "app_launch": 3.0,
+        "page_load": 0.5,
+        "element_wait": 3,
+        "after_click": 0.2,
+        "after_type": 0.2,
+        "after_photo_select": 0.3,
+        "after_publish": 1.5,
+        "between_listings": 0.5
     },
-
     "retry": {
         "max_attempts": 3,
         "delay_between": 2
     },
-
     "coordinates_fallback": {
-        "sell_button": [540, 2140],
-        "photo_add": [405, 552],
-        "publish_button": [540, 2114]
+        "sell_button": [
+            540,
+            2140
+        ],
+        "photo_add": [
+            405,
+            552
+        ],
+        "publish_button": [
+            540,
+            2114
+        ]
     },
-
     "element_identifiers": {
         "sell_button": {
-            "resource_ids": ["com.dolap.android:id/bottomNavThirdItem", "com.dolap.android:id/menu_bottom_sell"],
-            "texts": ["Sat", "Dolabım", "Dolab\u0131m"],
-            "fallback_coord": [540, 2140]
+            "resource_ids": [
+                "com.dolap.android:id/bottomNavThirdItem",
+                "com.dolap.android:id/menu_bottom_sell"
+            ],
+            "texts": [
+                "Sat",
+                "Dolabım",
+                "Dolab\u0131m"
+            ],
+            "fallback_coord": [
+                540,
+                2140
+            ]
         },
         "title_field": {
-            "resource_ids": ["com.dolap.android:id/productTitleTextInputEditText", "com.dolap.android:id/et_title"],
-            "texts": ["Başlık", "İlan Başlığı", "Ürün başlığı"],
+            "resource_ids": [
+                "com.dolap.android:id/productTitleTextInputEditText",
+                "com.dolap.android:id/et_title"
+            ],
+            "texts": [
+                "Başlık",
+                "İlan Başlığı",
+                "Ürün başlığı"
+            ],
             "content_descs": []
         },
         "description_field": {
-            "resource_ids": ["com.dolap.android:id/productDescriptionTextInputEditText", "com.dolap.android:id/et_description"],
-            "texts": ["Açıklama", "Ürün Açıklaması"],
+            "resource_ids": [
+                "com.dolap.android:id/productDescriptionTextInputEditText",
+                "com.dolap.android:id/et_description"
+            ],
+            "texts": [
+                "Açıklama",
+                "Ürün Açıklaması"
+            ],
             "content_descs": []
         },
         "price_field": {
-            "resource_ids": ["com.dolap.android:id/editTextSalePriceValue", "com.dolap.android:id/et_price"],
-            "texts": ["Fiyat", "Fiyat (TL)", "Ne kadara satıyorsun?"],
+            "resource_ids": [
+                "com.dolap.android:id/editTextSalePriceValue",
+                "com.dolap.android:id/et_price"
+            ],
+            "texts": [
+                "Fiyat",
+                "Fiyat (TL)",
+                "Ne kadara satıyorsun?"
+            ],
             "content_descs": []
         }
     }
