@@ -5,13 +5,13 @@
     "phone_photo_dir": "/sdcard/DCIM/DolapOtomasyon",
     "timeouts": {
         "app_launch": 3.0,
-        "page_load": 0.5,
+        "page_load": 0.2,
         "element_wait": 3,
-        "after_click": 0.2,
-        "after_type": 0.2,
-        "after_photo_select": 0.3,
+        "after_click": 0.05,
+        "after_type": 0.05,
+        "after_photo_select": 0.1,
         "after_publish": 1.5,
-        "between_listings": 0.5
+        "between_listings": 0.2
     },
     "retry": {
         "max_attempts": 3,
@@ -40,7 +40,7 @@
             "texts": [
                 "Sat",
                 "Dolabım",
-                "Dolab\u0131m"
+                "Dolabım"
             ],
             "fallback_coord": [
                 540,

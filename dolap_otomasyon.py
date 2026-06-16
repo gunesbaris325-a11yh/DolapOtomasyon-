@@ -506,7 +506,7 @@ class ElementFinder:
             logger.debug(f"[{element_key}] Scroll yaparak tekrar deneniyor...")
             try:
                 self.device(scrollable=True).scroll.vert.forward(steps=30)
-                time.sleep(0.2)
+                time.sleep(0.05)
                 # text ile tekrar dene
                 for text in texts:
                     el = self.device(textContains=text)
@@ -582,7 +582,7 @@ class ElementFinder:
         if target_element is not None:
             try:
                 target_element.click()
-                time.sleep(0.2)
+                time.sleep(0.05)
                 # Dolap bazen başlığı otomatik olarak açıklamaya kopyalar.
                 target_element.set_text("")
                 target_element.clear_text()
@@ -597,7 +597,7 @@ class ElementFinder:
                 logger.debug(f"[{element_key}] set_text başarısız, send_keys deneniyor: {e}")
                 try:
                     target_element.click()
-                    time.sleep(0.2)
+                    time.sleep(0.05)
                     self.device.clear_text()
                     self.device.send_keys(text)
                     return True
@@ -610,7 +610,7 @@ class ElementFinder:
             warning(f"[{element_key}] Metin girişi: koordinat fallback ({x}, {y})")
             try:
                 self.device.click(x, y)
-                time.sleep(0.2)
+                time.sleep(0.05)
                 self.device.clear_text()
                 self.device.send_keys(text)
                 return True
@@ -640,7 +640,7 @@ class ElementFinder:
                         return True
                 except Exception:
                     pass
-            time.sleep(0.2)
+            time.sleep(0.05)
         return False
 
 
@@ -683,7 +683,7 @@ class PhotoManager:
                 # Fotoğraf hemen sağında ise 2. slotun merkezi (405, 552) olmalı.
                 info("'Fotoğraf Ekle' butonu bulunamadı, 2. slot (405, 552) koordinatına tıklanıyor...")
                 self.device.click(405, 552)
-            time.sleep(0.5)
+            time.sleep(0.2)
             
             # Kamera ekranı açıldı mı tekrar kontrol et
             gallery_btn = self.device(resourceId="com.dolap.android:id/imageViewGallery")
@@ -691,7 +691,7 @@ class PhotoManager:
         # 2. Galeri butonuna tıkla (kamera ekranında)
         if gallery_btn.exists(timeout=2.0):
             gallery_btn.click()
-            time.sleep(0.1)
+            time.sleep(0.02)
         else:
             error("Kamera/Galeri ekranı açılamadı! 'Fotoğraf Ekle' butonuna basılamadı.")
             return False
@@ -706,17 +706,17 @@ class PhotoManager:
                 album_title = self.device(textContains="Fotoğraflar")
             if album_title.exists:
                 album_title.click()
-                time.sleep(0.5)
+                time.sleep(0.2)
                 # Açılan listeden DolapOtomasyon'u bul ve tıkla
                 dolap_album = self.device(text="DolapOtomasyon")
                 if dolap_album.exists(timeout=2.0):
                     dolap_album.click()
-                    time.sleep(0.3)
+                    time.sleep(0.05)
                     success("DolapOtomasyon albümü seçildi.")
                 else:
                     warning("DolapOtomasyon albümü listede bulunamadı, varsayılan albümden devam ediliyor.")
                     self.device.press("back")  # Menüyü kapat
-                    time.sleep(0.3)
+                    time.sleep(0.05)
         except Exception as e:
             warning(f"Albüm seçimi yapılamadı: {e}")
         '''
@@ -732,7 +732,7 @@ class PhotoManager:
             y = 1352 + row * 270 + 135
             info(f"Fotoğraf {i} seçiliyor... Koordinat: ({x}, {y})")
             self.device.click(x, y)
-            time.sleep(0.05)
+            time.sleep(0.02)
             
         # 5. Devam butonuna tıkla (galeri ekranı)
         devam_btn = self.device(resourceId="com.dolap.android:id/textViewContinue", text="Devam")
@@ -740,7 +740,7 @@ class PhotoManager:
             devam_btn = self.device(text="Devam")
         if devam_btn.exists:
             devam_btn.click()
-            time.sleep(0.1)
+            time.sleep(0.02)
         else:
             warning("Galeri Devam butonu bulunamadı, devam ediliyor...")
             
@@ -750,19 +750,19 @@ class PhotoManager:
             cam_devam = self.device(text="Devam")
         if cam_devam.exists:
             cam_devam.click()
-            time.sleep(0.1)
+            time.sleep(0.02)
             
         # 7. Popupları kapat
         close_btn = self.device(description="Kapat")
         if close_btn.exists(timeout=1.0):
             close_btn.click()
-        time.sleep(0.3)
+        time.sleep(0.05)
         
         # 8. Çıkış onay ekranı çıktıysa touch outside yap
         exit_touch = self.device(resourceId="com.dolap.android:id/touch_outside")
         if exit_touch.exists:
             self.device.click(500, 500)
-            time.sleep(0.3)
+            time.sleep(0.05)
             
         success("Fotoğraflar başarıyla yüklendi! ✓")
         return True
@@ -773,77 +773,87 @@ class PhotoManager:
         
         # 1. Video Ekle butonuna tıkla
         video_btn = self.device(resourceId="com.dolap.android:id/addVideoTextView")
-        if not video_btn.exists:
+        if not video_btn.exists(timeout=2.0):
             video_btn = self.device(textContains="Video")
             
-        if not video_btn.exists:
+        if not video_btn.exists(timeout=1.0):
             warning("Video Ekle butonu bulunamadı, video yüklenemedi!")
             return False
             
         video_btn.click()
-        time.sleep(1.5)
+        time.sleep(0.05)
         
         # 2. Onay kutusuna tıkla (Video Taahhütnamesi - yeşil daire, koordinat bazlı)
         onay_kutusu = self.device(resourceId="com.dolap.android:id/checkboxAccept")
-        if not onay_kutusu.exists:
+        if not onay_kutusu.exists(timeout=1.0):
             onay_kutusu = self.device(className="android.widget.RadioButton")
         if not onay_kutusu.exists:
             onay_kutusu = self.device(className="android.widget.CheckBox")
             
-        if onay_kutusu.exists(timeout=1.5):
+        if onay_kutusu.exists:
             onay_kutusu.click()
         else:
             # Koordinat bazlı tıkla - Ekrandaki yeşil daire pozisyonu
             self.device.click(57, 1170)
-        time.sleep(0.5)
+        time.sleep(0.05)
         
         # 3. 'Video Seç' butonuna tıkla
         video_sec = self.device(text="Video Seç")
-        if not video_sec.exists:
+        if not video_sec.exists(timeout=1.0):
             video_sec = self.device(textContains="Video Seç")
             
-        if video_sec.exists(timeout=2.0):
+        if video_sec.exists:
             video_sec.click()
-            time.sleep(1.0)
+            time.sleep(0.05)
         else:
             warning("Video Seç butonu bulunamadı, farklı bir seçenek aranıyor...")
             alt_btn = self.device(text="Seç")
-            if alt_btn.exists:
+            if alt_btn.exists(timeout=0.5):
                 alt_btn.click()
-                time.sleep(1.0)
+                time.sleep(0.05)
             
         # 3. 'Galeriden Seç' butonuna tıkla
         galeriden_sec = self.device(text="Galeriden Seç")
-        if not galeriden_sec.exists:
+        if not galeriden_sec.exists(timeout=1.0):
             galeriden_sec = self.device(textContains="Galeriden")
             
-        if galeriden_sec.exists(timeout=2.0):
+        if galeriden_sec.exists:
             galeriden_sec.click()
-            time.sleep(1.0)
+            time.sleep(0.05)
             
         # 4. "SON DOSYALAR" altındaki videoyu seç
         info("Galeriden video seçiliyor (Son Dosyalar)...")
-        time.sleep(2.0)
         
-        video_secildi = False
+        # Ekranın yüklenmesini dinamik bekle (Galeri/Dosyalar uygulaması)
+        # Sadece genel bir liste/grid yapısının ekrana gelmesini bekliyoruz
+        t_end = time.time() + 2.0
+        while time.time() < t_end:
+            if (self.device(scrollable=True).exists or
+                self.device(className="androidx.recyclerview.widget.RecyclerView").exists or
+                self.device(className="android.widget.GridView").exists or
+                self.device(className="android.widget.ListView").exists):
+                break
+            time.sleep(0.02)
         
-        # Farklı dosya seçiciler için olası element tanımları (özellikle Samsung ve standart Android için)
+        # Animasyonların bitmesi ve öğelerin tam yerleşmesi için kısa bir bekleme
+        time.sleep(0.05)
+        
+        # Farklı dosya seçiciler için olası element tanımları
         file_selectors = [
-            # Standart Android DocumentsUI / Dosyalar
             self.device(resourceId="com.android.documentsui:id/dir_list").child(className="android.card.internal.CardView", instance=0),
             self.device(resourceId="com.android.documentsui:id/dir_list").child(className="android.widget.LinearLayout", instance=0),
             self.device(resourceId="com.android.documentsui:id/dir_list").child(className="android.view.ViewGroup", instance=0),
             self.device(resourceId="com.android.documentsui:id/icon_thumb", instance=0),
-            # Samsung Dosyalarım / Galeri
             self.device(resourceId="com.sec.android.app.myfiles:id/navigation_view_pager").child(className="android.widget.LinearLayout", instance=0),
-            # Genel grid/list elemanları
             self.device(className="android.widget.GridView").child(className="android.widget.RelativeLayout", instance=0),
             self.device(className="android.widget.GridView").child(className="android.widget.LinearLayout", instance=0),
         ]
         
+        video_secildi = False
         for selector in file_selectors:
             try:
-                if selector.exists(timeout=0.3):
+                # timeout=0.1 yerine anlık kontrol yapıyoruz ki uymayan cihazlarda vakit kaybetmeyelim
+                if selector.exists:
                     selector.click()
                     video_secildi = True
                     info("Dosya seçici elementi bulundu ve tıklandı.")
@@ -873,7 +883,7 @@ class PhotoManager:
             info("Varsayılan koordinata tıklanıyor (200, 750)...")
             self.device.click(200, 750)
         
-        time.sleep(2.0)
+        time.sleep(0.2)
         
         # 6. Video yüklenene kadar bekle (en fazla 3 dakika)
         info("Video yükleniyor, bekleniyor...")
@@ -894,8 +904,8 @@ class PhotoManager:
                     btn_text = devam_btn.get_text()
                     if btn_text and any(x in btn_text.lower() for x in ["geç", "atla", "skip"]):
                         # "Geç" butonunu tıklama, beklemeye devam et
-                        time.sleep(2)
-                        waited += 2
+                        time.sleep(0.5)
+                        waited += 1.0
                         continue
                 except Exception:
                     pass
@@ -904,8 +914,8 @@ class PhotoManager:
                 info(f"Video yüklendi! ({waited} saniye beklendi)")
                 break
                 
-            time.sleep(3)
-            waited += 3
+            time.sleep(0.5)
+            waited += 1.0
         
         # 7. Devam butonuna tıkla
         devam_btn = self.device(resourceId="com.dolap.android:id/textViewContinue")
@@ -921,13 +931,13 @@ class PhotoManager:
             except Exception:
                 pass
             devam_btn.click()
-            time.sleep(1.5)
+            time.sleep(0.2)
         
         # 8. Popup varsa Tamam'a bas
         tamam_btn = self.device(text="Tamam")
-        if tamam_btn.exists(timeout=3.0):
+        if tamam_btn.exists(timeout=1.5):
             tamam_btn.click()
-            time.sleep(1.0)
+            time.sleep(0.05)
         
         success("Video eklendi! ✓")
         return True
@@ -1211,7 +1221,7 @@ class DolapAutomation:
                         if el.exists(timeout=0.2):
                             el.click()
                             dismissed = True
-                            time.sleep(0.2)
+                            time.sleep(0.05)
                     except Exception:
                         pass
             if not dismissed:
@@ -1224,7 +1234,7 @@ class DolapAutomation:
                             if el.exists(timeout=0.2):
                                 el.click()
                                 dismissed = True
-                                time.sleep(0.2)
+                                time.sleep(0.05)
                                 break
                         except Exception:
                             pass
@@ -1287,7 +1297,7 @@ class DolapAutomation:
         
         step("Dolap uygulaması sıfırlanıyor (force stop)...")
         self.adb.force_stop_app(package)
-        time.sleep(0.2)
+        time.sleep(0.05)
         
         step("Dolap uygulaması açılıyor...")
         self.adb.launch_app(package, activity)
@@ -1307,7 +1317,7 @@ class DolapAutomation:
         retry = self.config.retry_config
         for attempt in range(retry.get("max_attempts", 3)):
             if self.finder.find_and_click("sell_button"):
-                time.sleep(0.2)
+                time.sleep(0.05)
                 urun_ekle = self.device(text="Ürün Ekle")
                 if not urun_ekle.exists:
                     urun_ekle = self.device(textContains="Ürün Ekle")
@@ -1341,7 +1351,7 @@ class DolapAutomation:
         if not el.exists:
             for _ in range(3):
                 self.device.swipe(500, 1600, 500, 600, steps=30)
-                time.sleep(0.2)
+                time.sleep(0.05)
                 el = self.device(resourceId="com.dolap.android:id/titleTextView", textMatches=pattern_exact)
                 if not el.exists:
                     el = self.device(textMatches=pattern_contains)
@@ -1350,34 +1360,46 @@ class DolapAutomation:
         if not el.exists:
             return False
         el.click()
-        time.sleep(0.2)
+        time.sleep(0.05)
         return True
 
-    def _skip_extra_screens_until(self, condition_func, max_attempts=4):
+    def _skip_extra_screens_until(self, condition_func, max_attempts=6):
         for _ in range(max_attempts):
+            # İstenen ekran hemen görünüyor mu? Maksimum 0.5s bekle (5 * 0.1s)
             found = False
-            for _ in range(35):
+            for _ in range(5):
                 if condition_func():
                     found = True
                     break
-                time.sleep(0.1)
+                time.sleep(0.02)
             if found:
                 return True
-            devam_el = self.device(resourceId="com.dolap.android:id/textViewStepAction", textMatches="(?iu)^devam$")
+            
+            # İstenen ekran yoksa: Geç/Atla (skip) varsa ona bas (en öncelikli)
+            skip_el = self.device(textMatches="(?iu)^(geç|atla|skip)$")
+            if skip_el.exists:
+                skip_el.click()
+                time.sleep(0.02)
+                continue
+
+            # Devam/İlerle butonu
+            devam_el = self.device(resourceId="com.dolap.android:id/textViewStepAction", textMatches="(?iu)^(devam|ilerle)$")
             if not devam_el.exists:
-                devam_el = self.device(resourceId="com.dolap.android:id/textViewAction", textMatches="(?iu)^devam$")
+                devam_el = self.device(resourceId="com.dolap.android:id/textViewAction", textMatches="(?iu)^(devam|ilerle)$")
             if not devam_el.exists:
-                devam_el = self.device(textMatches="(?iu)^devam$")
+                devam_el = self.device(textMatches="(?iu)^(devam|ilerle)$")
             if devam_el.exists:
                 devam_el.click()
-                time.sleep(0.2)
+                time.sleep(0.02)
                 continue
+                
+            # Hiçbiri yoksa ilk seçeneği seç ve devam et
             first_opt = self.device(resourceId="com.dolap.android:id/attributeOptionNameTextView")
             if not first_opt.exists:
                 first_opt = self.device(resourceId="com.dolap.android:id/titleTextView")
             if first_opt.exists:
                 first_opt.click()
-                time.sleep(0.2)
+                time.sleep(0.02)
             else:
                 break
         return condition_func()
@@ -1388,12 +1410,12 @@ class DolapAutomation:
         pi = self.product_info
         for _ in range(2):
             self.device.swipe(500, 1600, 500, 600, steps=30)
-            time.sleep(0.2)
+            time.sleep(0.05)
         cat_el = self.device(text="Kategori")
         if not cat_el.exists:
             return False
         cat_el.click()
-        time.sleep(0.2)
+        time.sleep(0.05)
         if not self._select_category_item(pi["category"], "Kategori"):
             return False
         if not self._select_category_item(pi["subcategory"], "Alt Kategori"):
@@ -1406,7 +1428,7 @@ class DolapAutomation:
         pattern_contains = f"(?iu).*{safe_gender}.*"
         def check_gender():
             return self.device(textMatches=pattern_contains).exists or self.device(textMatches="(?iu)^unisex$").exists
-        self._skip_extra_screens_until(check_gender, max_attempts=2)
+        self._skip_extra_screens_until(check_gender, max_attempts=6)
         
         gender_el = self.device(resourceId="com.dolap.android:id/attributeOptionNameTextView", textMatches=f"(?iu)^{safe_gender}$")
         if not gender_el.exists:
@@ -1417,7 +1439,7 @@ class DolapAutomation:
             first_gender = self.device(resourceId="com.dolap.android:id/attributeOptionNameTextView")
             if first_gender.exists:
                 first_gender.click()
-        time.sleep(0.2)
+        time.sleep(0.05)
         devam_el = self.device(resourceId="com.dolap.android:id/textViewAction", text="Devam")
         if not devam_el.exists:
             devam_el = self.device(text="Devam")
@@ -1425,17 +1447,17 @@ class DolapAutomation:
             devam_el.click()
         else:
             self.device.click(976, 157)
-        time.sleep(0.2)
+        time.sleep(0.05)
         brand_text = pi["brand"]
         def check_brand():
             return self.device(resourceId="com.dolap.android:id/editTextSearch").exists
-        self._skip_extra_screens_until(check_brand)
+        self._skip_extra_screens_until(check_brand, max_attempts=10)
         search_box = self.device(resourceId="com.dolap.android:id/editTextSearch")
         if search_box.exists:
             search_box.click()
-            time.sleep(0.05)
+            time.sleep(0.02)
             search_box.set_text(brand_text)
-            time.sleep(0.3)
+            time.sleep(0.05)
             
             # Tırnak/Apostrof işaretlerini (.) ile değiştirerek esnek eşleşme sağlayalım (Örn: VICTORIA'S vs VICTORIA’S)
             safe_brand_temp = brand_text.replace("'", ".").replace("’", ".").replace("‘", ".")
@@ -1464,14 +1486,14 @@ class DolapAutomation:
                         pass
                 if not found:
                     return False
-        time.sleep(0.05)
+        time.sleep(0.02)
         
         # Beden seçimi (sadece bedenli ürünlerde)
         if size is not None:
             size_str = str(size)
             def check_size():
                 return self.device(resourceId="com.dolap.android:id/titleTextView").exists or self.device(text=size_str).exists
-            self._skip_extra_screens_until(check_size)
+            self._skip_extra_screens_until(check_size, max_attempts=10)
             size_found = False
             for _ in range(4):
                 size_el = self.device(resourceId="com.dolap.android:id/titleTextView", text=size_str)
@@ -1480,27 +1502,27 @@ class DolapAutomation:
                     size_found = True
                     break
                 self.device.swipe(500, 1600, 500, 600, steps=30)
-                time.sleep(0.2)
+                time.sleep(0.05)
             if not size_found:
                 return False
-            time.sleep(0.2)
+            time.sleep(0.05)
         else:
             # Bedensiz ürün: beden seçim ekranı gelmezse devam et,
             # gelirse "Devam" ile atla veya ilk seçeneği seç
             info("Bedensiz ürün - beden adımı atlanıyor...")
-            time.sleep(0.3)
+            time.sleep(0.05)
             # Eğer beden ekranı çıktıysa Devam/İlerle ile geç
             devam_skip = self.device(textMatches="(?iu)^(devam|ilerle)$")
             if devam_skip.exists(timeout=1.0):
                 devam_skip.click()
-                time.sleep(0.2)
+                time.sleep(0.05)
 
         color_text = pi["color"]
         safe_color = self._get_turkish_flexible_pattern(color_text)
         pattern_contains = f"(?iu).*{safe_color}.*"
         def check_color():
             return self.device(resourceId="com.dolap.android:id/colorNameTextView").exists or self.device(textMatches=pattern_contains).exists
-        self._skip_extra_screens_until(check_color)
+        self._skip_extra_screens_until(check_color, max_attempts=10)
         color_el = self.device(resourceId="com.dolap.android:id/colorNameTextView", textMatches=f"(?iu)^{safe_color}$")
         if not color_el.exists:
             color_el = self.device(textMatches=pattern_contains)
@@ -1508,14 +1530,14 @@ class DolapAutomation:
             color_el.click()
         else:
             return False
-        time.sleep(0.2)
+        time.sleep(0.05)
         cargo_text = pi.get("cargo_size", "Küçük").strip().capitalize()
         if "Orta" in cargo_text: cargo_text = "Orta"
         elif "Büyük" in cargo_text: cargo_text = "Büyük"
         else: cargo_text = "Küçük"
         def check_cargo():
             return self.device(textMatches="(?iu).*(küçük|orta|büyük).*").exists
-        self._skip_extra_screens_until(check_cargo)
+        self._skip_extra_screens_until(check_cargo, max_attempts=10)
         cargo_texts = [f"{cargo_text} Paket", cargo_text]
         for ct in cargo_texts:
             cargo_el = self.device(textMatches=f"(?iu)^{re.escape(ct)}.*")
@@ -1524,9 +1546,9 @@ class DolapAutomation:
                 # Orta veya Büyük paket seçildiğinde bilgilendirme toast mesajı çıkıp 
                 # sonraki butonlara basmayı engelleyebiliyor, biraz daha fazla bekle.
                 if cargo_text in ["Orta", "Büyük"]:
-                    time.sleep(2.5)
+                    time.sleep(1.25)
                 else:
-                    time.sleep(0.5)
+                    time.sleep(0.2)
                 break
 
         # Kargo seçimi sonrası "İlerle" veya "Devam" butonuna bas
@@ -1542,19 +1564,19 @@ class DolapAutomation:
         
         if devam_el.exists:
             devam_el.click()
-            time.sleep(0.3)
+            time.sleep(0.05)
         return True
 
     def fill_title(self, title: str) -> bool:
         if self.finder.find_and_type("title_field", title):
-            time.sleep(0.8)
+            time.sleep(0.2)
             self.device.press("back")
             return True
         return False
 
     def fill_description(self, description: str) -> bool:
         if self.finder.find_and_type("description_field", description):
-            time.sleep(0.8)
+            time.sleep(0.2)
             self.device.press("back")
             return True
         return False
@@ -1571,14 +1593,14 @@ class DolapAutomation:
         
         if not cond_el.exists:
             self.device.swipe(500, 1600, 500, 1000, steps=20)
-            time.sleep(0.2)
+            time.sleep(0.05)
             cond_el = self.device(textMatches=f"(?iu)^{safe_condition}$")
             if not cond_el.exists:
                 cond_el = self.device(textMatches=f"(?iu).*{safe_condition}.*")
                 
         if cond_el.exists: 
             cond_el.click()
-            time.sleep(0.2)
+            time.sleep(0.05)
         else:
             warning(f"Kullanım durumu ({condition}) ekranda bulunamadı!")
         
@@ -1591,7 +1613,7 @@ class DolapAutomation:
             
         if defect_el.exists: 
             defect_el.click()
-            time.sleep(0.2)
+            time.sleep(0.05)
         else:
             warning(f"Defo durumu ({defect}) ekranda bulunamadı!")
             
@@ -1611,7 +1633,7 @@ class DolapAutomation:
     def publish_listing(self) -> bool:
         for _ in range(3):
             self.device.swipe(500, 1600, 500, 600, steps=30)
-            time.sleep(0.1)
+            time.sleep(0.02)
         publish_btn = self.device(resourceId="com.dolap.android:id/sendToApprovalButton")
         if not publish_btn.exists: publish_btn = self.device(text="Onaya Gönder")
         if publish_btn.exists:
@@ -1622,7 +1644,7 @@ class DolapAutomation:
             yeni_urun_btn = self.device(textContains="Yeni Ürün Ekle")
             if yeni_urun_btn.exists(timeout=10.0): 
                 yeni_urun_btn.click()
-                time.sleep(0.3)
+                time.sleep(0.05)
             return True
         return False
 
@@ -1805,7 +1827,7 @@ class DolapAutomation:
                     else:
                         warning(f"Video dosyası bulunamadı: {video_path_pc}")
 
-                time.sleep(2)
+                time.sleep(1.0)
                 success("Medya dosyaları telefona aktarıldı")
 
             divider()
@@ -1982,7 +2004,7 @@ class DolapAutomation:
                     else:
                         warning(f"Video dosyası bulunamadı: {video_path_pc}")
 
-                time.sleep(2)
+                time.sleep(1.0)
                 success("Medya dosyaları telefona aktarıldı")
 
             divider()
