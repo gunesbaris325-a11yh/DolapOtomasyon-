@@ -1303,6 +1303,14 @@ class DolapAutomation:
         self.adb.launch_app(package, activity)
         time.sleep(self.config.timeout.get("app_launch", 5))
 
+        # Ana ekranda çıkabilecek reklam veya pop-up'ları geçmek için ekranın üst kısmına tıkla
+        try:
+            info("Olası reklam veya pencereleri geçmek için boşluğa tıklanıyor...")
+            self.device.click(500, 150)
+            time.sleep(1)
+        except Exception:
+            pass
+
         try:
             current = self.device.app_current()
             if package in current.get("package", ""):
