@@ -1526,7 +1526,27 @@ class DolapAutomation:
         color_el = self.device(resourceId="com.dolap.android:id/colorNameTextView", textMatches=f"(?iu)^{safe_color}$")
         if not color_el.exists:
             color_el = self.device(textMatches=pattern_contains)
+            
+        color_found = False
         if color_el.exists:
+            color_found = True
+        else:
+            for _ in range(7):
+                try:
+                    self.device(scrollable=True).scroll.vert.forward(steps=20)
+                except Exception:
+                    self.device.swipe(500, 1500, 500, 500, 0.1)
+                time.sleep(0.5)
+                
+                color_el = self.device(resourceId="com.dolap.android:id/colorNameTextView", textMatches=f"(?iu)^{safe_color}$")
+                if not color_el.exists:
+                    color_el = self.device(textMatches=pattern_contains)
+                    
+                if color_el.exists:
+                    color_found = True
+                    break
+
+        if color_found:
             color_el.click()
         else:
             return False
