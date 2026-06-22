@@ -1,0 +1,6 @@
+.env
+forwarder_session*
+__pycache__/
+*.log
+test_results.txt
+test_cleaning.py
